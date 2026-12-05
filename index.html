@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ASCII Bloom</title>
+<meta name="description" content="An interactive ASCII-art bouquet that blooms from the stems. Tap, drag and play.">
+<meta name="theme-color" content="#060913">
+<meta property="og:title" content="ASCII Bloom">
+<meta property="og:description" content="An interactive ASCII-art bouquet that blooms from the stems.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060913'/%3E%3Ccircle cx='32' cy='28' r='12' fill='%23ff6ec7'/%3E%3Ccircle cx='32' cy='28' r='5' fill='%23ffd21e'/%3E%3Cpath d='M32 40v16' stroke='%2346af5f' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#060913}
   body{
@@ -62,7 +67,7 @@
 <div id="dusk"></div>
 <div id="aura"></div>
 <div id="aura2"></div>
-<canvas id="c"></canvas>
+<canvas id="c" role="img" aria-label="An animated ASCII-art bouquet of flowers"></canvas>
 <div id="spot"></div>
 <div id="panel" aria-label="pixel size">
   <div class="t">pixel</div>
@@ -424,6 +429,7 @@ function drawScene(){
 let SPR=new Map(), sw=0, sh=0;
 function resetSprites(){ SPR=new Map(); sw=Math.ceil(cw*dpr)+2; sh=Math.ceil(ch*dpr)+2; }
 function sprite(c,r,g,b){
+  if(SPR.size>6000) SPR=new Map();                  // keep memory bounded as the sky colours shift
   const q=((r>>4)<<8)|((g>>4)<<4)|(b>>4), key=(c.charCodeAt(0)<<12)|q;
   let o=SPR.get(key);
   if(!o){
@@ -781,7 +787,7 @@ function pick(i){
 }
 btns.forEach((b,j)=>b.addEventListener('click',()=>pick(j)));
 ['pointerdown','pointerup','pointermove'].forEach(ev=>document.getElementById('panel').addEventListener(ev,e=>e.stopPropagation()));
-addEventListener('keydown',e=>{ if(e.key==='ArrowUp'||e.key==='+') pick(step-1); if(e.key==='ArrowDown'||e.key==='-') pick(step+1); });
+addEventListener('keydown',e=>{ if(e.key==='ArrowUp'||e.key==='+'||e.key==='=') pick(step-1); if(e.key==='ArrowDown'||e.key==='-'||e.key==='_') pick(step+1); });
 { const c=parseInt(new URLSearchParams(location.search).get('step')); pick(isNaN(c)?4:c); }
 
 // ---- music: original generated loop, starts on first tap (browsers block autoplay) ----
@@ -798,7 +804,8 @@ function musStart(){
 }
 musBtn.addEventListener('click',()=>{ musOn=!musOn; musUI(); if(musOn) musStart(); else if(aud) aud.pause(); });
 ['pointerdown','pointerup','pointermove'].forEach(ev=>document.getElementById('credit').addEventListener(ev,e=>e.stopPropagation()));
-addEventListener('pointerdown',()=>{ if(musOn&&(!aud||aud.paused)) musStart(); });
+addEventListener('pointerdown',()=>{ if(musOn&&(!aud||aud.paused)) musStart(); },true);   // capture: any first tap starts the music, even on the panel
+document.addEventListener('visibilitychange',()=>{ if(!aud) return; if(document.hidden) aud.pause(); else if(musOn) musStart(); });
 musUI();
 
 let last=performance.now();
