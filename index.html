@@ -581,7 +581,7 @@ function buildLife(){
       col:bee?[255,205,30]:bc[i%3],s:(bee?1.15:3.0)*K,spd:(bee?26:15)*K};
     pickTarget(s); INS.push(s);
   }
-  for(let i=0,nF=Math.round(22*COLS/RC);i<nF;i++) FIRE.push({w1:0.12+0.2*hash(i,31),w2:0.3+0.3*hash(i,32),w3:0.1+0.2*hash(i,33),w4:0.28+0.3*hash(i,34),
+  for(let i=0,nF=Math.round(30*COLS/RC);i<nF;i++) FIRE.push({w1:0.12+0.2*hash(i,31),w2:0.3+0.3*hash(i,32),w3:0.1+0.2*hash(i,33),w4:0.28+0.3*hash(i,34),
     p1:hash(i,35)*TAU,p2:hash(i,36)*TAU,p3:hash(i,37)*TAU,p4:hash(i,38)*TAU,bf:0.8+1.6*hash(i,39),bp:hash(i,40)*TAU});
   for(let i=0,nP=Math.round(46*COLS/RC*ROWS/RR);i<nP;i++) POLL.push({x:((i*0.6180339887)%1)*COLS,y:((i*0.7548776662+0.2)%1)*ROWS*2,vy:(1.2+2.2*hash(i,43))*K,ph:hash(i,44)*TAU});
 }
@@ -651,10 +651,15 @@ function drawLife(){
     for(const f of FIRE){
       const x=(0.5+0.37*Math.sin(f.w1*T+f.p1)+0.12*Math.sin(f.w2*T+f.p2))*COLS;
       const y=ROWS*2*(0.08+0.84*(0.5+0.3*Math.sin(f.w3*T+f.p3)+0.12*Math.sin(f.w4*T+f.p4)));
-      const b=Math.pow(0.5+0.5*Math.sin(T*f.bf+f.bp),2.2)*aN; if(b<0.05) continue;
-      const cx=Math.floor(x), cy=Math.floor(y/2);
-      put(cx,cy,'*',sc([238,255,140],b));
-      const hc=sc([150,220,80],b*0.55); put(cx-1,cy,'.',hc); put(cx+1,cy,'.',hc); put(cx,cy-1,'.',hc); put(cx,cy+1,'.',hc);
+      const b=(0.18+0.82*Math.pow(0.5+0.5*Math.sin(T*f.bf+f.bp),1.4))*aN; if(b<0.06) continue;   // never fully dark, long soft pulse
+      const R=2.8*K;                                                                               // glow grows with the grid so it stays visible at fine pixel sizes
+      eachCell(x,y,R,(cx,cy,dx,dy)=>{
+        const d=Math.hypot(dx,dy)/R; if(d>1) return;
+        if(d<0.22) put(cx,cy,'@',sc([255,255,185],Math.min(1,b*1.3)));
+        else if(d<0.5) put(cx,cy,'*',sc([225,255,120],b*(1.05-d)));
+        else if(d<0.8&&hash(cx,cy)>0.3) put(cx,cy,'o',sc([170,235,80],b*0.6*(1-d)*1.6));
+        else if(hash(cx+7,cy)>0.45) put(cx,cy,'.',sc([140,215,70],b*0.5*(1-d)*1.8));
+      });
     }
   }
 }
