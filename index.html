@@ -111,7 +111,7 @@
 <div id="hint"></div>
 <script>
 (()=>{
-let COLS=140, ROWS=78, K=COLS/110;
+let COLS=140, ROWS=78, K=140/110, RC=140, RR=78, FIT=8, YOFF=0;
 const STEPS=[70,100,140,190,240];
 const PI=Math.PI, TAU=PI*2;
 const FONT='Georgia,"Iowan Old Style","Palatino Linotype",Palatino,"Times New Roman",serif';
@@ -120,9 +120,7 @@ let cw=8, ch=16, fs=13, dpr=1;
 
 function resize(){
   dpr=Math.min(window.devicePixelRatio||1,2);
-  const vw=innerWidth*0.98, vh=innerHeight*0.94;
-  const fitCols=(innerWidth<innerHeight*0.8)?COLS*1.0:COLS;       // portrait: the bouquet only uses ~80% of the grid width, so zoom in a touch
-  cw=Math.min(vw/fitCols, vh/ROWS/2); ch=cw*2; fs=cw/0.5;
+  cw=FIT; ch=cw*2; fs=cw/0.5;
   cv.style.width=(COLS*cw)+'px'; cv.style.height=(ROWS*ch)+'px';
   cv.width=Math.round(COLS*cw*dpr); cv.height=Math.round(ROWS*ch*dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -139,7 +137,7 @@ const easeS=t=>0.5-0.5*Math.cos(PI*t);
 const mix=(a,b,t)=>{t=clamp(t);return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];};
 const hash=(a,b)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n);};
 let SC=0.12;
-const U=(x,y)=>[COLS/2+(x-512)*SC, (y-80)*SC+8*K];   // reference-image px -> grid units (1 col = 1 unit, 1 row = 2 units)
+const U=(x,y)=>[COLS/2+(x-512)*SC, (y-80)*SC+8*K+YOFF];   // reference-image px -> grid units (1 col = 1 unit, 1 row = 2 units)
 function put(cx,cy,c,col){
   if(cx<0||cy<0||cx>=COLS||cy>=ROWS) return;
   const i=cy*COLS+cx; CH[i]=c; CR[i]=col[0]; CG[i]=col[1]; CB[i]=col[2];
@@ -265,7 +263,7 @@ function buildSprigs(){ SPRIGS=[[790,545],[735,640],[705,470]].map((h,j)=>{
 }); }
 
 /* ---------- vase + backdrop ---------- */
-function buildSpark(){ SPARK=[]; for(let i=0;i<90;i++) SPARK.push({x:2+hash(i,1)*(COLS-4), y:3+hash(i,2)*(ROWS*2-6), ph:hash(i,3)*TAU, c:hash(i,4)>0.8?'+':'.'}); }
+function buildSpark(){ SPARK=[]; for(let i=0,nS=Math.round(90*COLS*ROWS/(RC*RR));i<nS;i++) SPARK.push({x:2+((i*0.6180339887)%1)*(COLS-4), y:3+((i*0.7548776662+0.31)%1)*(ROWS*2-6), ph:hash(i,3)*TAU, c:hash(i,4)>0.8?'+':'.'}); }
 function drawVase(){
   const x0=Math.round(U(432,0)[0]), x1=Math.round(U(582,0)[0]), r0=Math.floor(U(0,760)[1]/2), r1=Math.floor(U(0,945)[1]/2);
   const GL=[70,170,195], WA=[60,160,210], wr=r0+4;
@@ -491,7 +489,7 @@ function flush(){
     }
     let r=CR[i]*f, g=CG[i]*f, b=CB[i]*f;
     if(dayK>0){                                       // daylight: push saturation up and value down so the bouquet pops off the bright sky
-      const l=0.299*r+0.587*g+0.114*b, s=1+0.75*dayK, v=1-0.3*dayK;
+      const l=0.299*r+0.587*g+0.114*b, s=1+0.4*dayK, v=1-0.16*dayK;
       r=Math.max(0,(l+(r-l)*s)*v); g=Math.max(0,(l+(g-l)*s)*v); b=Math.max(0,(l+(b-l)*s)*v);
     }
     const sp=sprite(c,Math.min(255,r)|0,Math.min(255,g)|0,Math.min(255,b)|0);
@@ -506,7 +504,7 @@ function updateHint(){
 
 /* ---------- day / night cycle ---------- */
 let tod=0, dl=0, dusk=0, dayK=0, mode='auto', fLevel=-1;
-const CYCLE=100;                                   // seconds for a full day
+const CYCLE=60;                                   // seconds for a full day
 const smooth=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x);};
 const sc=(c,a)=>[c[0]*a,c[1]*a,c[2]*a];
 const elSky=document.getElementById('sky'), elDusk=document.getElementById('dusk'), elAura=document.getElementById('aura'), elAura2=document.getElementById('aura2');
@@ -524,7 +522,7 @@ function updateSky(dt){
   elAura2.style.opacity=dl.toFixed(3); elAura.style.opacity=(1-dl*0.85).toFixed(3);
   const lv=Math.round(dl*6);
   if(lv!==fLevel&&!lite){ fLevel=lv; const t=lv/6;
-    cv.style.filter='brightness('+(1.18-0.2*t).toFixed(2)+') saturate('+(1.2+0.5*t).toFixed(2)+') drop-shadow(0 0 1px rgba(28,14,64,'+(0.95*t).toFixed(2)+')) drop-shadow(0 0 1.5px rgba(28,14,64,'+(0.55*t).toFixed(2)+')) drop-shadow(0 0 2px rgba(255,255,255,'+(0.35-0.3*t).toFixed(2)+')) drop-shadow(0 0 9px rgba(255,110,200,'+(0.55-0.45*t).toFixed(2)+')) drop-shadow(0 0 26px rgba(140,110,255,'+(0.45-0.4*t).toFixed(2)+'))'; }
+    cv.style.filter='brightness('+(1.18-0.12*t).toFixed(2)+') saturate('+(1.2+0.15*t).toFixed(2)+') drop-shadow(0 0 1px rgba(28,14,64,'+(0.95*t).toFixed(2)+')) drop-shadow(0 0 1.5px rgba(28,14,64,'+(0.55*t).toFixed(2)+')) drop-shadow(0 0 2px rgba(255,255,255,'+(0.35-0.3*t).toFixed(2)+')) drop-shadow(0 0 9px rgba(255,110,200,'+(0.55-0.45*t).toFixed(2)+')) drop-shadow(0 0 26px rgba(140,110,255,'+(0.45-0.4*t).toFixed(2)+'))'; }
 }
 function drawSun(x,y,a){
   const r=4.2*K;
@@ -559,8 +557,13 @@ function drawBackdrop(){
 let INS=[], FIRE=[], POLL=[];
 function pickTarget(s){
   const cand=FL.filter(f=>f.oNow>0.45);
-  if(cand.length&&Math.random()<0.88){ s.f=cand[Math.floor(Math.random()*cand.length)]; s.u=Math.random(); s.a=Math.random()*TAU; s.free=null; }
-  else { s.f=null; s.free=[COLS*(0.18+0.64*Math.random()), ROWS*2*(0.14+0.6*Math.random())]; }
+  if(cand.length&&Math.random()<0.62){ s.f=cand[Math.floor(Math.random()*cand.length)]; s.u=Math.random(); s.a=Math.random()*TAU; s.free=null; }
+  else {
+    s.f=null; const side=(COLS-RC)/2;
+    let x=COLS*(0.04+0.92*Math.random());
+    if(side>6&&Math.random()<0.7){ const w=side+RC*0.1, o=Math.random()*w; x=Math.random()<0.5?o+1:COLS-1-o; }   // out to the left / right margins
+    s.free=[x, ROWS*2*(0.08+0.8*Math.random())];
+  }
 }
 function tgtPos(s){
   const f=s.f; if(!f) return s.free;
@@ -571,15 +574,16 @@ function tgtPos(s){
 function buildLife(){
   INS=[]; FIRE=[]; POLL=[];
   const bc=[[255,150,30],[96,170,255],[255,120,200]];
-  for(let i=0;i<6;i++){
-    const bee=i>=3;
+  const nI=Math.min(22,Math.round(6*Math.sqrt(COLS*ROWS/(RC*RR))*1.3));
+  for(let i=0;i<nI;i++){
+    const bee=i%2===1;
     const s={bee,x:hash(i,21)*COLS,y:ROWS*2*(0.15+0.5*hash(i,22)),vx:0,vy:0,ang:hash(i,26)*TAU,st:'fly',tm:0,f:null,free:null,u:0,a:0,ph:hash(i,25)*TAU,fp:0,
       col:bee?[255,205,30]:bc[i%3],s:(bee?1.15:3.0)*K,spd:(bee?26:15)*K};
     pickTarget(s); INS.push(s);
   }
-  for(let i=0;i<22;i++) FIRE.push({w1:0.12+0.2*hash(i,31),w2:0.3+0.3*hash(i,32),w3:0.1+0.2*hash(i,33),w4:0.28+0.3*hash(i,34),
+  for(let i=0,nF=Math.round(22*COLS/RC);i<nF;i++) FIRE.push({w1:0.12+0.2*hash(i,31),w2:0.3+0.3*hash(i,32),w3:0.1+0.2*hash(i,33),w4:0.28+0.3*hash(i,34),
     p1:hash(i,35)*TAU,p2:hash(i,36)*TAU,p3:hash(i,37)*TAU,p4:hash(i,38)*TAU,bf:0.8+1.6*hash(i,39),bp:hash(i,40)*TAU});
-  for(let i=0;i<46;i++) POLL.push({x:hash(i,41)*COLS,y:hash(i,42)*ROWS*2,vy:(1.2+2.2*hash(i,43))*K,ph:hash(i,44)*TAU});
+  for(let i=0,nP=Math.round(46*COLS/RC*ROWS/RR);i<nP;i++) POLL.push({x:((i*0.6180339887)%1)*COLS,y:((i*0.7548776662+0.2)%1)*ROWS*2,vy:(1.2+2.2*hash(i,43))*K,ph:hash(i,44)*TAU});
 }
 function updateLife(dt){
   for(const s of INS){
@@ -645,7 +649,7 @@ function drawLife(){
       if(b>0.08) put(Math.floor(x),Math.floor(y/2),'.',sc([255,222,150],b));
     }
     for(const f of FIRE){
-      const x=(0.5+0.33*Math.sin(f.w1*T+f.p1)+0.13*Math.sin(f.w2*T+f.p2))*COLS;
+      const x=(0.5+0.37*Math.sin(f.w1*T+f.p1)+0.12*Math.sin(f.w2*T+f.p2))*COLS;
       const y=ROWS*2*(0.08+0.84*(0.5+0.3*Math.sin(f.w3*T+f.p3)+0.12*Math.sin(f.w4*T+f.p4)));
       const b=Math.pow(0.5+0.5*Math.sin(T*f.bf+f.bp),2.2)*aN; if(b<0.05) continue;
       const cx=Math.floor(x), cy=Math.floor(y/2);
@@ -792,7 +796,10 @@ addEventListener('pointerup',e=>endGesture(e,false));
 addEventListener('pointercancel',e=>endGesture(e,true));
 
 function setGrid(cols){
-  COLS=cols; ROWS=Math.round(cols*78/140); K=COLS/110; SC=0.12*K;
+  RC=cols; RR=Math.round(cols*78/140); K=RC/110; SC=0.12*K;           // RC x RR = the box the bouquet is drawn in
+  FIT=Math.min(innerWidth*0.98/RC, innerHeight*0.94/RR/2);             // cell width that fits that box on this screen
+  COLS=Math.max(RC,Math.ceil(innerWidth/FIT)); ROWS=Math.max(RR,Math.ceil(innerHeight/(2*FIT)));  // ...and the grid keeps going to every edge
+  YOFF=ROWS-RR;
   N=COLS*ROWS; CH=new Array(N).fill(null); CR=new Float32Array(N); CG=new Float32Array(N); CB=new Float32Array(N);
   PART=[]; buildFlowers(); buildSprigs(); buildSpark(); buildLife(); resize();
 }
@@ -831,8 +838,9 @@ function onResize(){
     lastW=innerWidth; lastH=innerHeight;
     const a=autoStep(); if(a!==step){ pick(a,true); return; }
   }
-  resize();
+  clearTimeout(rzT); rzT=setTimeout(()=>{ pick(step,!userPick); },120);
 }
+let rzT=0;
 addEventListener('resize',onResize);
 addEventListener('orientationchange',()=>setTimeout(onResize,250));
 
