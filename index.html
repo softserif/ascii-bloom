@@ -223,7 +223,7 @@ const FL=[
 ];
 function buildFlowers(){
 FL.forEach((f,i)=>{
-  if(f.R0===undefined){ f.R0=f.R; f.L0=f.L; f.rmax0=f.rmax; }
+  if(f.R!==undefined&&f.R0===undefined) f.R0=f.R; if(f.L!==undefined&&f.L0===undefined) f.L0=f.L; if(f.rmax!==undefined&&f.rmax0===undefined) f.rmax0=f.rmax;
   f.i=i; f.a=0.018*i; f.rot=hash(i,9)*TAU;
   const P=f.h||f.base;
   const S=U(515-(P[0]-515)*0.06+(hash(i,2)-0.5)*70, 915+(i%5)*4);
